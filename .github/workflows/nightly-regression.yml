@@ -1,0 +1,177 @@
+name: Nightly Regression
+
+on:
+  schedule:
+    # Run at 2 AM UTC every day
+    - cron: '0 2 * * *'
+  workflow_dispatch:  # Allow manual triggering
+
+jobs:
+  full-regression-suite:
+    name: Full Regression Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -e '.[dev]'
+
+      - name: Run all tests (including slow)
+        run: |
+          pytest -v --cov=src --cov-report=xml --cov-report=html --cov-branch
+
+      - name: Upload coverage reports
+        uses: codecov/codecov-action@v4
+        if: success()
+        with:
+          file: ./coverage.xml
+          flags: regression
+          fail_ci_if_error: false
+
+      - name: Archive coverage HTML report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: htmlcov/
+          retention-days: 30
+
+  random-order-stress-test:
+    name: Random Order Stress Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -e '.[dev]'
+
+      - name: Run tests in random order (10 iterations)
+        run: |
+          for i in {1..10}; do
+            echo "========== Iteration $i =========="
+            pytest --random-order -v || exit 1
+          done
+
+      - name: Report results
+        if: always()
+        run: |
+          echo "Random order stress test completed"
+
+  extended-integration-tests:
+    name: Extended Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -e '.[dev]'
+
+      - name: Run integration tests
+        run: |
+          pytest -m integration -v --tb=long
+
+      - name: Run walkthrough tests
+        run: |
+          python scripts/run_walkthrough.py
+
+  parallel-test-run:
+    name: Parallel Test Execution
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -e '.[dev]'
+
+      - name: Run tests in parallel
+        run: |
+          pytest -n auto -v
+
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -e '.[dev]'
+
+      - name: Run pip-audit
+        run: |
+          pip-audit --require-hashes || true  # Don't fail on vulnerabilities, just report
+
+      - name: Run detect-secrets
+        run: |
+          detect-secrets scan --baseline .secrets.baseline
+
+      - name: Check for new dependencies
+        run: |
+          pip list --format=json > current_deps.json
+          echo "Current dependencies:"
+          cat current_deps.json
+
+  regression-summary:
+    name: Regression Summary
+    runs-on: ubuntu-latest
+    needs: [full-regression-suite, random-order-stress-test, extended-integration-tests, parallel-test-run, security-audit]
+    if: always()
+    steps:
+      - name: Check regression results
+        run: |
+          echo "Regression test results:"
+          echo "  Full suite: ${{ needs.full-regression-suite.result }}"
+          echo "  Random order: ${{ needs.random-order-stress-test.result }}"
+          echo "  Extended integration: ${{ needs.extended-integration-tests.result }}"
+          echo "  Parallel run: ${{ needs.parallel-test-run.result }}"
+          echo "  Security audit: ${{ needs.security-audit.result }}"
+
+          if [[ "${{ needs.full-regression-suite.result }}" != "success" ]] || \
+             [[ "${{ needs.random-order-stress-test.result }}" != "success" ]] || \
+             [[ "${{ needs.extended-integration-tests.result }}" != "success" ]] || \
+             [[ "${{ needs.parallel-test-run.result }}" != "success" ]]; then
+            echo "❌ Regression tests failed - investigate immediately"
+            # Could send notification here
+            exit 1
+          else
+            echo "✅ All regression tests passed"
+          fi

@@ -1,0 +1,144 @@
+╔══════════════════════════════════════════════════════════════════════╗
+║                    BEC-RE QUICK REFERENCE CARD                       ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 🔄 PER-PROMPT LOOP (MANDATORY - RUN EVERY PROMPT)                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  1. make test          → Fast unit + integration tests
+  2. make arch          → Architecture boundary check (anti-drift!)
+  3. make stage-test    → Stage gate validation
+  4. make walkthrough   → Functional behavior validation
+
+  OR: make full-check   → All of the above in sequence
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 📋 REQUIRED REPORT FORMAT (END OF EVERY PROMPT)                   ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  STAGE: S<N>
+
+  IMPLEMENTED:
+  - file1.py (created/modified)
+  - file2.py (created/modified)
+
+  TEST RESULTS:
+  - unit: ✅ pass / ❌ fail
+  - arch: ✅ pass / ❌ fail
+  - stage: ✅ pass / ❌ fail
+  - walkthrough: ✅ pass / ❌ fail
+
+  ISSUES:
+  - [list blockers or ambiguities]
+
+  READY FOR NEXT PROMPT: yes/no
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 🔍 QUALITY GATES                                                   ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  make lint             → Ruff linting + formatting check
+  make lint-fix         → Auto-fix lint issues
+  make type-check       → Mypy strict type checking
+  make coverage         → Branch coverage report (opens htmlcov/)
+  make security         → pip-audit + detect-secrets scan
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 🏗️ STAGE BOUNDARIES (ARCHITECTURE RULES)                          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  S1: core         → NO dependencies on other stages
+  S2: simulation   → can use: core
+  S3: market       → can use: core, simulation
+  S4: agent        → can use: core, simulation, market
+  S5: decision     → can use: core, simulation, market, agent
+  S6: integration  → can use: ALL
+
+  ⚠️  NEVER import from higher stages!
+  ✅  Architecture check enforces this automatically
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 🏷️ PYTEST MARKERS                                                  ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  @pytest.mark.unit          → Fast, isolated unit test
+  @pytest.mark.integration   → Multi-component integration test
+  @pytest.mark.stage_gate    → Stage promotion gate test
+  @pytest.mark.s1            → Stage 1 specific test
+  @pytest.mark.s2            → Stage 2 specific test
+  @pytest.mark.property      → Hypothesis property-based test
+  @pytest.mark.slow          → Test that takes significant time
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ⚡ QUICK COMMANDS                                                   ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  make help                  → Show all available commands
+  make clean                 → Remove cache/coverage/build artifacts
+  make test-unit             → Run only unit tests
+  make test-integration      → Run only integration tests
+  make test-parallel         → Run tests in parallel (faster)
+  make test-verbose          → Verbose test output
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 🚦 GATE RULES (NEVER SKIP!)                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  ✅ All tests must PASS
+  ✅ Architecture check must PASS
+  ✅ No moving forward on partial passes
+  ✅ Report results EVERY prompt
+
+  ❌ Don't run tests only at the end
+  ❌ Don't skip walkthroughs
+  ❌ Don't trust CI alone
+  ❌ Don't proceed with failures
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 📁 PROJECT STRUCTURE                                               ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  src/                       → Source code (staged)
+    core/                    → S1: Core primitives
+    simulation/              → S2: Simulation engine
+    market/                  → S3: Market mechanics
+    agent/                   → S4: Agent behavior
+    decision/                → S5: Decision logic
+    integration/             → S6: Integration layer
+
+  tests/                     → Test suite
+    unit/                    → Fast isolated tests
+    integration/             → Multi-component tests
+    stage_gates/             → Stage promotion tests
+
+  scripts/                   → Automation
+    architecture_check.py    → Enforces boundaries
+    run_walkthrough.py       → Functional validation
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 📖 DOCUMENTATION                                                   ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  README.md                  → Project overview
+  WORKFLOW.md                → Per-prompt workflow (READ FIRST!)
+  SETUP_COMPLETE.md          → Environment setup summary
+  BEC_Master_Build_Plan.docx → Build specifications
+  BEC ROADMAP FINAL.docx     → Project roadmap
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 💡 CORE PHILOSOPHY                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  We test BEHAVIOR, not just code
+  We enforce ARCHITECTURE, not just conventions
+  We validate SYSTEMS, not just functions
+  We build STAGED, not all at once
+  We gate HARD, not soft warnings
+
+  Every prompt = build → test → verify → gate → report
+
+╔══════════════════════════════════════════════════════════════════════╗
+║  Remember: The per-prompt loop is not optional. It's how we         ║
+║  maintain system integrity and prevent drift.                        ║
+╚══════════════════════════════════════════════════════════════════════╝
